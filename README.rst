@@ -85,6 +85,183 @@ Configuration
 #. Select products, set quantity, and choose label size
 
 
+Menambah Custom Label
+=====================
+
+Untuk menambah ukuran label baru, ada 3 langkah: definisikan paper format,
+buat report action, dan buat template QWeb.
+
+Langkah 1: Definisikan Paper Format
+------------------------------------
+
+Tambahkan record ``report.paperformat`` di ``report/product_label_reports.xml``:
+
+.. code-block:: xml
+
+    <record id="paperformat_label_WIDTHxHEIGHT" model="report.paperformat">
+        <field name="name">Label WIDTHxHEIGHT mm</field>
+        <field name="format">custom</field>
+        <field name="page_height">HEIGHT</field>  <!-- tinggi label dalam mm -->
+        <field name="page_width">WIDTH</field>    <!-- lebar label dalam mm -->
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">0</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+        <field name="default" eval="False"/>
+    </record>
+
+.. note::
+
+    Gunakan ``margin_top=0`` agar konten tidak overflow. Ukuran konten
+    dalam pixel dihitung dengan rumus: ``mm × 96 / 25.4``.
+    Contoh: 40mm = 151px, 60mm = 226px.
+
+Langkah 2: Buat Report Action
+------------------------------
+
+Tambahkan record ``ir.actions.report`` di file yang sama, tepat setelah
+paper format di atas:
+
+.. code-block:: xml
+
+    <record id="action_report_product_label_WIDTHxHEIGHT" model="ir.actions.report">
+        <field name="name">Product Labels WIDTHxHEIGHT mm</field>
+        <field name="model">print.product.label.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="paperformat_id" ref="paperformat_label_WIDTHxHEIGHT"/>
+        <field name="report_name">garazd_product_label.report_product_label_WIDTHxHEIGHT_template</field>
+        <field name="report_file">garazd_product_label.report_product_label_WIDTHxHEIGHT_template</field>
+        <field name="print_report_name">'Product Labels WIDTHxHEIGHT mm'</field>
+    </record>
+
+.. note::
+
+    Label ini akan otomatis muncul di wizard print karena domain filter
+    wizard mencari semua ``ir.actions.report`` dengan
+    ``model = 'print.product.label.line'``.
+
+Langkah 3: Buat Template QWeb
+------------------------------
+
+Tambahkan template di ``report/product_label_templates.xml``:
+
+.. code-block:: xml
+
+    <template id="report_product_label_WIDTHxHEIGHT_template">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <t t-foreach="docs" t-as="label">
+                    <t t-set="qty" t-value="1"/>
+                    <t t-if="label.qty" t-set="qty" t-value="label.qty"/>
+                    <t t-foreach="list(range(qty))" t-as="index_qty">
+                        <div class="page" style="page-break-after: always;">
+                            <!-- Sesuaikan dimensi px dengan ukuran label -->
+                            <!-- HEIGHT mm × 96/25.4 = Hpx, WIDTH mm × 96/25.4 = Wpx -->
+                            <div style="height: HEIGHTpx !important; width: WIDTHpx !important;">
+                                <table class="table" t-att-style="'height: 100%; border: {};'.format('%dpx solid #777;' % label.wizard_id.border_width if label.wizard_id.border_width else '0')">
+                                    <tbody style="border: 0;">
+                                        <tr style="border: 0;">
+                                            <td style="padding: 4px; margin: 0; border: 0;">
+
+                                                <!-- Nama Produk -->
+                                                <div style="font-size: 12px; font-weight: bold;">
+                                                    <span t-field="label.product_id.name"/>
+                                                </div>
+
+                                                <!-- Harga -->
+                                                <div style="font-size: 20px; font-weight: bold;">
+                                                    <span t-if="label.product_id.currency_id.position == 'before'"
+                                                          t-field="label.product_id.currency_id.symbol"/>
+                                                    <span t-esc="'{:,.0f}'.format(label.product_id.lst_price).replace(',', '.')"/>
+                                                    <span t-if="label.product_id.currency_id.position == 'after'"
+                                                          t-field="label.product_id.currency_id.symbol"/>
+                                                </div>
+
+                                                <!-- Kode Internal -->
+                                                <div t-if="label.product_id.default_code" style="font-size: 11px;">
+                                                    <span t-field="label.product_id.default_code"/>
+                                                </div>
+
+                                                <!-- Barcode -->
+                                                <t t-if="label.product_id.barcode">
+                                                    <div t-out="label.product_id.barcode"
+                                                         t-options="{'widget': 'barcode', 'quiet': 0, 'symbology': 'auto',
+                                                                     'img_style': 'overflow: hidden; width: 100%; height: 2rem;',
+                                                                     'humanreadable': label.wizard_id.humanreadable}"/>
+                                                </t>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </t>
+    </template>
+
+Variabel yang tersedia di template:
+
++------------------------------------------+----------------------------------+
+| Variabel                                 | Keterangan                       |
++==========================================+==================================+
+| ``label.product_id.name``                | Nama produk                      |
++------------------------------------------+----------------------------------+
+| ``label.product_id.lst_price``           | Harga jual                       |
++------------------------------------------+----------------------------------+
+| ``label.product_id.default_code``        | Kode internal (SKU)              |
++------------------------------------------+----------------------------------+
+| ``label.product_id.barcode``             | Barcode produk                   |
++------------------------------------------+----------------------------------+
+| ``label.product_id.currency_id``         | Mata uang (symbol, position)     |
++------------------------------------------+----------------------------------+
+| ``label.wizard_id.humanreadable``        | Tampilkan angka barcode          |
++------------------------------------------+----------------------------------+
+| ``label.wizard_id.border_width``         | Lebar border label (px)          |
++------------------------------------------+----------------------------------+
+| ``label.qty``                            | Jumlah label yang dicetak        |
++------------------------------------------+----------------------------------+
+
+Langkah 4: Upgrade Module
+--------------------------
+
+Setelah menyimpan file XML, upgrade module di Odoo agar perubahan
+tersimpan ke database:
+
+.. code-block::
+
+    Settings → Apps → Custom Product Labels → Upgrade
+
+Label baru akan langsung muncul di wizard print tanpa perlu konfigurasi
+tambahan.
+
+Contoh Konversi Ukuran
+----------------------
+
++----------+----------+
+| mm       | px (96dpi)|
++==========+==========+
+| 25 mm    | 94 px    |
++----------+----------+
+| 38 mm    | 143 px   |
++----------+----------+
+| 40 mm    | 151 px   |
++----------+----------+
+| 50 mm    | 189 px   |
++----------+----------+
+| 60 mm    | 227 px   |
++----------+----------+
+| 66 mm    | 249 px   |
++----------+----------+
+
+
 Changelog
 =========
 

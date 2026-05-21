@@ -158,7 +158,7 @@
                 <t t-set="qty" t-value="1"/>
                 <t t-if="label.qty" t-set="qty" t-value="label.qty" />
                 <t t-foreach="list(range(qty))" t-as="index_qty">
-                    <div class="page" t-att-style="'page-break-before: always;' if not (label_first and index_qty == 0) else ''">
+                    <div class="page" style="page-break-after: always;">
                         <div style="height: 151px !important; width: 198px !important;">
                             <table class="table" t-att-style="'height: 100%; border: {};'.format('%dpx solid #777;' % label.wizard_id.border_width if label.wizard_id.border_width else '0')">
                                 <tbody style="border: 0;">
@@ -201,7 +201,7 @@
                 <t t-set="qty" t-value="1"/>
                 <t t-if="label.qty" t-set="qty" t-value="label.qty" />
                 <t t-foreach="list(range(qty))" t-as="index_qty">
-                    <div class="page" t-att-style="'page-break-before: always;' if not (label_first and index_qty == 0) else ''">
+                    <div class="page" style="page-break-after: always;">
                         <div style="height: 151px !important; width: 198px !important;">
                             <table class="table" t-att-style="'height: 100%; border: {};'.format('%dpx solid #777;' % label.wizard_id.border_width if label.wizard_id.border_width else '0')">
                                 <tbody style="border: 0;">
